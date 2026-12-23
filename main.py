@@ -25,9 +25,21 @@ def validate(line: str) -> str:
     return line
 
 
+def render() -> str:
+    """The exact file content: the validated line plus one newline."""
+    return validate(LINE) + "\n"
+
+
 def main() -> None:
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_text(validate(LINE) + "\n", encoding="utf-8")
+    content = render()
+    # Write beside the target, then replace, so a reader never sees a
+    # half-written entry; read back to confirm the bytes on disk.
+    tmp = OUTPUT.with_suffix(".tmp")
+    tmp.write_text(content, encoding="utf-8", newline="\n")
+    tmp.replace(OUTPUT)
+    if OUTPUT.read_text(encoding="utf-8") != content:
+        raise OSError("entry.txt did not round-trip after writing")
 
 
 if __name__ == "__main__":
